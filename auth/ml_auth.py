@@ -108,6 +108,9 @@ def get_auth_url() -> str:
         "response_type": "code",
         "client_id": ML_APP_ID,
         "redirect_uri": ML_REDIRECT_URI,
+        # ML exige scopes explícitos: sin 'read' el token da 403 en /orders/search;
+        # 'offline_access' habilita el refresh_token para que no caduque a mano.
+        "scope": "offline_access read write",
     }
     return f"{ML_AUTH_URL}?{urlencode(params)}"
 
