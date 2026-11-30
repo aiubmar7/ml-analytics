@@ -489,23 +489,34 @@ if page == "🏠 Resumen":
             _cob = {"error": str(_e)}
         if _cob and "error" not in _cob:
             st.markdown("#### 💰 Cobranza proyectada (Mercado Pago)")
-            _entra = _cob["cobranza_mes"]   # arrastre + ventas del mes liberadas este mes
+            _entra     = _cob["cobranza_mes"]             # cash que entra este mes (arrastre + ventas liberadas)
+            _de_ventas = _cob["de_ventas_del_mes"]        # ventas de ESTE mes liberadas dentro del mes
+            _spill     = _cob["spill_al_mes_siguiente"]   # cola de ESTE mes que cae el mes que viene
+            _carry     = _cob["carry_in_mes_anterior"]    # arrastre: viene del mes PASADO, no es venta de este mes
+            _neto_mes  = _de_ventas + _spill              # lo que generan las ventas de ESTE mes, neto MP
+
             cb1, cb2, cb3 = st.columns(3)
-            cb1.metric("Entra a tu cuenta este mes", fmt_currency(_entra),
-                       help="Lo que MP te libera DENTRO del mes: arrastre del mes anterior + "
-                            "ventas de este mes que se liberan antes de fin de mes. Ya excluye "
-                            "lo que se cobra recién el mes que viene.")
-            cb2.metric("Ventas del mes (bruto)", fmt_currency(_cob["ventas_proyectadas"]))
+            cb1.metric("Neto del mes (ventas × tasa)", fmt_currency(_neto_mes),
+                       help="Lo que generan las ventas de ESTE mes tras MP (comisión + retenciones), "
+                            "sin importar cuándo entra. NO incluye el arrastre del mes pasado.")
+            cb2.metric("Entra a tu cuenta este mes", fmt_currency(_entra),
+                       help="El cash que efectivamente cae en tu cuenta MP dentro del mes: arrastre "
+                            "del mes pasado + ventas de este mes liberadas antes de fin de mes.")
             cb3.metric("Tasa neta MP", f"{_cob['tasa']:.0%}")
+
+            st.markdown("**🏭 Lo que generan las ventas de ESTE mes** (neto MP, no es lo que entra todavía):")
             st.markdown(
-                f"**Cómo se compone lo que entra este mes:**\n"
-                f"- ➕ Arrastre del mes anterior (ventas de fin del mes pasado, liberadas ahora): "
-                f"**{fmt_md(_cob['carry_in_mes_anterior'])}**\n"
-                f"- ➕ De ventas de este mes (lo que MP libera antes de fin de mes): "
-                f"**{fmt_md(_cob['de_ventas_del_mes'])}**\n"
-                f"- 🟰 **Entra este mes: {fmt_md(_entra)}**\n"
-                f"- ↪️ Se cobra recién el mes que viene (ventas de fin de mes que MP libera después): "
-                f"**{fmt_md(_cob['spill_al_mes_siguiente'])}** — no cuenta en este mes"
+                f"- Facturación bruta del mes: {fmt_md(_cob['ventas_proyectadas'])}\n"
+                f"- 🟰 **Neto del mes (× {_cob['tasa']:.0%}): {fmt_md(_neto_mes)}**\n"
+                f"- 💵 …de eso, se libera DENTRO del mes: {fmt_md(_de_ventas)}\n"
+                f"- ↪️ …cola que cae el mes que viene: {fmt_md(_spill)}"
+            )
+            st.markdown("**🏦 El cash que ENTRA a tu cuenta este mes:**")
+            st.markdown(
+                f"- ➕ **Arrastre del mes pasado** _(ventas de fin del mes anterior que MP libera "
+                f"ahora — NO es venta de este mes)_: **{fmt_md(_carry)}**\n"
+                f"- ➕ De las ventas de este mes, liberado dentro del mes: {fmt_md(_de_ventas)}\n"
+                f"- 🟰 **Entra este mes: {fmt_md(_entra)}**"
             )
         else:
             st.caption("💰 Cobranza: no se pudo calcular en este momento.")
